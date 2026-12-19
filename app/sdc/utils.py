@@ -3,7 +3,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fhirpy import AsyncFHIRClient
-from fhirpy.base.exceptions import OperationOutcome
+from fhirpy.base.exceptions import AuthorizationError, OperationOutcome
 from fhirpy.base.utils import get_by_path
 from fpml import resolve_template
 from funcy.seqs import first
@@ -344,6 +344,8 @@ async def resolve_expression(client, context, expression: Expression, env, path:
                 return None
             url = URL(url)
             return await client.execute(url.path, method="GET", params=url.query)
+    except AuthorizationError:
+        raise
     except Exception as e:
         raise OperationOutcome(
             f'Error resolving expression at {path}: "{expression["expression"]}" - {e!s}'

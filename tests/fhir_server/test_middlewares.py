@@ -1,5 +1,5 @@
 import pytest
-from fhirpy.base.exceptions import OperationOutcome, ResourceNotFound
+from fhirpy.base.exceptions import AuthorizationError, OperationOutcome, ResourceNotFound
 
 from app.fhir_server.middlewares import render_operation_outcome
 from app.sdc.exception import MissingParamOperationOutcome
@@ -29,3 +29,10 @@ async def test_an_upstream_failure_is_answered_with_a_bad_gateway():
     response = await render_operation_outcome(None, raising(ResourceNotFound("no resources found")))
     assert response.status == 502
     assert "no resources found" not in response.text
+
+
+async def test_unauthorized_is_forwarded_instead_of_bad_gateway():
+    response = await render_operation_outcome(None, raising(AuthorizationError("Expired token")))
+    assert response.status == 401
+    assert response.text == "Expired token"
+    assert response.content_type == "text/plain"

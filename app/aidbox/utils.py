@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
+from aiohttp import web
 from fhirpy import AsyncFHIRClient
+from fhirpy.base.exceptions import AuthorizationError
 
 from app.sdc.operations import SdcContext
 from app.utils import build_user_client, get_extract_services
@@ -58,9 +60,16 @@ def prepare_args(fn):
             request.get("resource", None),
             request,
         )
-        return fn(request)
+        return answer_user_unauthorized(fn(request))
 
     return wrap
+
+
+async def answer_user_unauthorized(operation):
+    try:
+        return await operation
+    except AuthorizationError as exc:
+        return web.Response(status=401, text=str(exc))
 
 
 def aidbox_operation(method, path, **kwrgs):
