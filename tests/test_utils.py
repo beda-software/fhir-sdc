@@ -1,7 +1,8 @@
 from unittest.mock import MagicMock
 
 import pytest
-from fhirpy.base.exceptions import OperationOutcome
+from fhirpy import AsyncFHIRClient
+from fhirpy.base.exceptions import AuthorizationError, OperationOutcome
 
 from app.sdc.utils import (
     build_fhirpath_env,
@@ -531,6 +532,15 @@ async def test_sdc_api_params_with_resource(fhir_client, safe_db):
     assert resolved["resourceType"] == "Patient"
     assert resolved["name"][0]["family"] == "ApiParams"
     assert resolved["name"][0]["given"] == ["SdcIntegration"]
+
+
+@pytest.mark.asyncio
+async def test_x_fhir_query_preserves_authorization_error(fhir_client):
+    client = AsyncFHIRClient(fhir_client.url, authorization="Bearer invalid-token")
+    expression = {"language": "application/x-fhir-query", "expression": "Patient/p1"}
+
+    with pytest.raises(AuthorizationError):
+        await resolve_expression(client, {}, expression, {}, "test")
 
 
 @pytest.mark.asyncio

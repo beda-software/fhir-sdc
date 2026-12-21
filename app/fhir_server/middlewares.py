@@ -2,7 +2,13 @@ import logging
 
 from aiohttp import web
 from aiohttp.typedefs import Handler
-from fhirpy.base.exceptions import BaseFHIRError, IssueSeverity, IssueType, OperationOutcome
+from fhirpy.base.exceptions import (
+    AuthorizationError,
+    BaseFHIRError,
+    IssueSeverity,
+    IssueType,
+    OperationOutcome,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +23,8 @@ async def render_operation_outcome(request: web.Request, handler: Handler) -> we
         return await handler(request)
     except OperationOutcome as exc:
         return web.json_response(exc.resource, status=REFUSED_STATUS)
+    except AuthorizationError as exc:
+        return web.Response(status=401, text=str(exc))
     except BaseFHIRError:
         logger.exception("The FHIR server answered with an error")
         outcome = OperationOutcome(
